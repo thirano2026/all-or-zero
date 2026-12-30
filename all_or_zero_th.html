@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ALL OR ZERO</title>
+  <style>
+    :root {
+      --bg-cream: #fff8eb;
+      --bg-panel: #ffffff;
+      --ink: #1e1b4b;
+      --border-pop: #1e1b4b;
+      --pop-cyan: #22d3ee;
+      --pop-pink: #ff4d94;
+      --pop-yellow: #ffd000;
+      --pop-orange: #ff7a00;
+      --pop-green: #10d990;
+      --pop-red: #ff3b5c;
+      --pop-purple: #a855f7;
+      --text-main: #1e1b4b;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      font-family: "Rounded Mplus 1c", "Hiragino Maru Gothic ProN", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 10px 12px 14px;
+      gap: 8px;
+      background:
+        radial-gradient(rgba(255, 77, 148, 0.14) 2px, transparent 2px),
+        radial-gradient(rgba(34, 211, 238, 0.18) 2px, transparent 2px),
+        linear-gradient(165deg, #fff6e5 0%, #ffeef7 55%, #e8f8ff 100%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+      background-position: 0 0, 14px 14px, 0 0;
+      overflow: hidden;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 25;
+      transition: opacity 0.2s ease;
+    }
+    .flash-overlay.gold {
+      background: radial-gradient(circle, rgba(255, 208, 0, 0.52) 0%, transparent 72%);
+      opacity: 1;
+    }
+    .flash-overlay.red {
+      background: radial-gradient(circle, rgba(255, 59, 92, 0.45) 0%, transparent 75%);
+      opacity: 1;
+    }
+    .flash-overlay.same {
+      background: radial-gradient(circle, rgba(255, 77, 148, 0.5) 0%, rgba(255, 208, 0, 0.42) 55%, transparent 80%);
+      opacity: 1;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-4px, -4px); }
+      80% { transform: translate(4px, 4px); }
+    }
+    .shake {
+      animation: shake 0.34s ease-in-out 1;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      border: 2.5px solid var(--border-pop);
+      border-radius: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 0 var(--border-pop);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lives {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 17px;
+      letter-spacing: 1px;
+      background: #fff1f5;
+      border: 2px solid var(--border-pop);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .heart.lost {
+      opacity: 0.25;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      border: 2px solid var(--border-pop);
+      background: var(--pop-yellow);
+      color: var(--ink);
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--border-pop);
+      transition: transform 0.08s ease;
+    }
+    .icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border-pop);
+    }
+    .icon-btn.muted {
+      background: #e2e8f0;
+      opacity: 0.7;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 0.9fr;
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 2px solid var(--border-pop);
+      border-radius: 12px;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+      box-shadow: 0 2px 0 rgba(30, 27, 75, 0.16);
+    }
+    .stat-label {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .stat-val {
+      font-size: 15px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+    .stat-val.gold { color: #d97706; }
+    .stat-val.cyan { color: #0284c7; }
+    .stat-val.fire { color: #ea580c; }
+
+    .history-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid var(--border-pop);
+      border-radius: 13px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+      min-height: 38px;
+      box-shadow: 0 3px 0 rgba(30, 27, 75, 0.18);
+    }
+    .history-bar::-webkit-scrollbar { display: none; }
+
+    .history-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--ink);
+      background: var(--pop-cyan);
+      border: 1.5px solid var(--border-pop);
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-right: 2px;
+      flex-shrink: 0;
+    }
+
+    .mini-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 36px;
+      height: 25px;
+      padding: 0 6px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-pop);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+      box-shadow: 0 2px 0 var(--border-pop);
+    }
+    .mini-card.red { color: #e11d48; }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .pot-banner {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border-radius: 15px;
+      background: #fffbeb;
+      border: 2.5px solid var(--border-pop);
+      box-shadow: 0 4px 0 var(--border-pop);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .pot-banner.hot {
+      background: #fff0f6;
+      transform: scale(1.01);
+    }
+
+    .pot-left {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .pot-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+    .pot-value {
+      font-size: 20px;
+      font-weight: 900;
+      color: #d97706;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mult-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--pop-cyan);
+      border: 2px solid var(--border-pop);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 0 var(--border-pop);
+    }
+    .mult-badge.fire {
+      background: linear-gradient(135deg, var(--pop-pink), var(--pop-yellow));
+      color: var(--ink);
+    }
+
+    .cards-deck-area {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      flex: 1;
+      min-height: 170px;
+      perspective: 1000px;
+    }
+
+    .card-slot {
+      width: clamp(128px, 38vw, 158px);
+      height: clamp(180px, 27vh, 222px);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.38s cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+    .card-slot.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      border: 3px solid var(--border-pop);
+      box-shadow: 0 7px 0 var(--border-pop);
+    }
+
+    .card-front {
+      background: linear-gradient(160deg, #ffffff 0%, #fffdf7 100%);
+      color: var(--ink);
+    }
+    .card-front.red {
+      color: #e11d48;
+      background: linear-gradient(160deg, #ffffff 0%, #fff5f8 100%);
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.35) 2px, transparent 2px),
+        linear-gradient(135deg, var(--pop-purple) 0%, var(--pop-pink) 100%);
+      background-size: 16px 16px, 100% 100%;
+      align-items: center;
+      justify-content: center;
+      color: var(--pop-yellow);
+      font-size: 40px;
+      text-shadow: 0 3px 0 var(--border-pop);
+    }
+
+    .corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-weight: 900;
+    }
+    .corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+    .corner-rank { font-size: 22px; }
+    .corner-suit { font-size: 16px; }
+
+    .card-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .center-rank {
+      font-size: clamp(46px, 13vw, 60px);
+      font-weight: 900;
+      line-height: 1;
+    }
+    .center-suit {
+      font-size: 28px;
+      margin-top: 2px;
+    }
+
+    .next-card-stack {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 58px;
+      height: 82px;
+      border-radius: 13px;
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.35) 1.5px, transparent 1.5px),
+        linear-gradient(135deg, var(--pop-yellow) 0%, var(--pop-orange) 100%);
+      background-size: 12px 12px, 100% 100%;
+      border: 2.5px solid var(--border-pop);
+      box-shadow: 0 4px 0 var(--border-pop);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--ink);
+    }
+    .next-label {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1.5px solid var(--border-pop);
+      border-radius: 999px;
+      padding: 0 5px;
+      margin-top: 3px;
+    }
+
+    .popup-text {
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.75);
+      padding: 6px 15px;
+      border-radius: 999px;
+      border: 2.5px solid var(--border-pop);
+      font-size: 18px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .popup-text.show {
+      opacity: 1;
+      transform: translate(-50%, -85%) scale(1.06);
+    }
+    .popup-win {
+      background: var(--pop-green);
+      color: var(--ink);
+      box-shadow: 0 4px 0 var(--border-pop);
+    }
+    .popup-same {
+      background: linear-gradient(90deg, var(--pop-yellow), var(--pop-pink));
+      color: var(--ink);
+      box-shadow: 0 4px 0 var(--border-pop);
+      font-size: 20px;
+    }
+    .popup-lose {
+      background: var(--pop-red);
+      color: #ffffff;
+      box-shadow: 0 4px 0 var(--border-pop);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 2.5px solid var(--border-pop);
+      border-radius: 20px;
+      padding: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 5px 0 var(--border-pop);
+    }
+
+    .guess-row {
+      display: grid;
+      grid-template-columns: 1fr 0.82fr 1fr;
+      gap: 8px;
+    }
+
+    .guess-btn {
+      height: 62px;
+      border: 2.5px solid var(--border-pop);
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      box-shadow: 0 4px 0 var(--border-pop);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+    }
+    .guess-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--border-pop);
+    }
+    .guess-btn:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .guess-sub {
+      font-size: 10px;
+      font-weight: 900;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .btn-low {
+      background: linear-gradient(180deg, #67e8f9 0%, var(--pop-cyan) 100%);
+      color: var(--ink);
+    }
+    .btn-same {
+      background: linear-gradient(180deg, #ff85b8 0%, var(--pop-pink) 100%);
+      color: #ffffff;
+      text-shadow: 0 1.5px 0 var(--border-pop);
+    }
+    .btn-high {
+      background: linear-gradient(180deg, #ffe45e 0%, var(--pop-yellow) 100%);
+      color: var(--ink);
+    }
+
+    .cashout-btn {
+      width: 100%;
+      height: 50px;
+      border: 2.5px solid var(--border-pop);
+      border-radius: 15px;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(30, 27, 75, 0.25);
+      transition: all 0.18s ease;
+    }
+    .cashout-btn:disabled {
+      cursor: default;
+      opacity: 0.65;
+    }
+    .cashout-btn.active {
+      background: linear-gradient(180deg, #4ade80 0%, var(--pop-green) 100%);
+      color: var(--ink);
+      box-shadow: 0 4px 0 var(--border-pop);
+      animation: bounceCash 0.9s infinite alternate;
+    }
+    .cashout-btn.active:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--border-pop);
+    }
+    @keyframes bounceCash {
+      from { transform: translateY(0); }
+      to { transform: translateY(-2px); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 27, 75, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 40;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #fffdf7;
+      border: 3px solid var(--border-pop);
+      border-radius: 24px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 8px 0 var(--border-pop);
+    }
+    .modal-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--pop-red);
+      text-shadow: 0 2px 0 var(--border-pop);
+      margin-bottom: 14px;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .result-item {
+      background: #ffffff;
+      border: 2px solid var(--border-pop);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 3px 0 rgba(30, 27, 75, 0.15);
+    }
+    .result-label {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--text-muted);
+    }
+    .result-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: #d97706;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .new-record {
+      display: none;
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--border-pop);
+      background: var(--pop-yellow);
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .new-record.show {
+      display: inline-block;
+    }
+    .share-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .share-btn {
+      height: 46px;
+      border: 2.5px solid var(--border-pop);
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 4px 0 var(--border-pop);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .share-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--border-pop);
+    }
+    .btn-share-native {
+      background: linear-gradient(180deg, #ffe45e 0%, var(--pop-yellow) 100%);
+      color: var(--ink);
+    }
+    .btn-share-x {
+      background: #1e1b4b;
+      color: #ffffff;
+    }
+    .retry-btn {
+      width: 100%;
+      height: 54px;
+      border: 2.5px solid var(--border-pop);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #67e8f9 0%, var(--pop-cyan) 100%);
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--border-pop);
+    }
+    .retry-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--border-pop);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+  <div class="flash-overlay" id="flashOverlay"></div>
+
+  <div class="app" id="app">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">🃏 ALL OR ZERO</div>
+        <div class="header-right">
+          <div class="lives" id="livesDisplay" aria-label="ライフ">
+            <span class="heart">❤️</span>
+            <span class="heart">❤️</span>
+            <span class="heart">❤️</span>
+          </div>
+          <button class="icon-btn" id="soundBtn" aria-label="サウンドON/OFF">🔊</button>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-val gold" id="scoreDisplay">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BEST</span>
+          <span class="stat-val cyan" id="bestDisplay">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">STREAK</span>
+          <span class="stat-val" id="streakDisplay">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="history-bar" id="historyBar" aria-label="カード履歴">
+      <span class="history-label">履歴</span>
+    </div>
+
+    <main class="stage">
+      <div class="pot-banner" id="potBanner">
+        <div class="pot-left">
+          <span class="pot-label">獲得予定スコア (RISK)</span>
+          <span class="pot-value" id="potDisplay">0</span>
+        </div>
+        <div class="mult-badge" id="multBadge">倍率 1x</div>
+      </div>
+
+      <div class="cards-deck-area">
+        <div class="next-card-stack" aria-hidden="true">
+          <span>✦</span>
+          <span class="next-label">NEXT</span>
+        </div>
+
+        <div class="card-slot" id="cardSlot">
+          <div class="card-face card-front" id="cardFront">
+            <div class="corner top">
+              <span class="corner-rank" id="rankTop">7</span>
+              <span class="corner-suit" id="suitTop">♠</span>
+            </div>
+            <div class="card-center">
+              <span class="center-rank" id="rankCenter">7</span>
+              <span class="center-suit" id="suitCenter">♠</span>
+            </div>
+            <div class="corner bottom">
+              <span class="corner-rank" id="rankBottom">7</span>
+              <span class="corner-suit" id="suitBottom">♠</span>
+            </div>
+          </div>
+          <div class="card-face card-back">
+            <span>✦</span>
+          </div>
+        </div>
+
+        <div class="popup-text" id="popupText"></div>
+      </div>
+    </main>
+
+    <section class="controls">
+      <div class="guess-row">
+        <button class="guess-btn btn-low" id="btnLow">
+          <span>LOW ▼</span>
+          <span class="guess-sub">小さい</span>
+        </button>
+        <button class="guess-btn btn-same" id="btnSame">
+          <span>SAME =</span>
+          <span class="guess-sub">+10倍!</span>
+        </button>
+        <button class="guess-btn btn-high" id="btnHigh">
+          <span>HIGH ▲</span>
+          <span class="guess-sub">大きい</span>
+        </button>
+      </div>
+      <button class="cashout-btn" id="btnCashout" disabled>CASH OUT（確定）</button>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="gameOverModal">
+    <div class="modal-card">
+      <div class="modal-title">GAME OVER</div>
+      <div class="new-record" id="newRecordBadge">🏆 NEW BEST RECORD!!</div>
+      <div class="result-grid">
+        <div class="result-item">
+          <div class="result-label">FINAL SCORE</div>
+          <div class="result-val" id="finalScore">0</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">BEST SCORE</div>
+          <div class="result-val" id="finalBest">0</div>
+        </div>
+      </div>
+      <div class="share-row">
+        <button class="share-btn btn-share-native" id="shareBtn">📤 シェアする</button>
+        <button class="share-btn btn-share-x" id="shareXBtn">𝕏 でシェア</button>
+      </div>
+      <button class="retry-btn" id="retryBtn">RETRY（もう一度）</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'all_or_zero_best_v1';
+      const HISTORY_STORAGE_KEY = 'all_or_zero_history_v1';
+      const BASE_POINTS = 100;
+      const MULTIPLIERS = [1, 1.5, 2, 3, 5, 8, 12, 18, 25, 35, 50];
+      const SUITS = [
+        { symbol: '♠', color: 'black' },
+        { symbol: '♣', color: 'black' },
+        { symbol: '♥', color: 'red' },
+        { symbol: '♦', color: 'red' }
+      ];
+      const RANK_LABELS = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
+
+      let score = 0;
+      let bestScore = 0;
+      let lives = 3;
+      let streak = 0;
+      let pendingScore = 0;
+      let currentCard = null;
+      let history = [];
+      let isAnimating = false;
+      let soundEnabled = true;
+      let isNewRecord = false;
+
+      const appEl = document.getElementById('app');
+      const flashOverlay = document.getElementById('flashOverlay');
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+
+      const livesDisplay = document.getElementById('livesDisplay');
+      const soundBtn = document.getElementById('soundBtn');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const bestDisplay = document.getElementById('bestDisplay');
+      const streakDisplay = document.getElementById('streakDisplay');
+      const historyBar = document.getElementById('historyBar');
+
+      const potBanner = document.getElementById('potBanner');
+      const potDisplay = document.getElementById('potDisplay');
+      const multBadge = document.getElementById('multBadge');
+
+      const cardSlot = document.getElementById('cardSlot');
+      const cardFront = document.getElementById('cardFront');
+      const rankTop = document.getElementById('rankTop');
+      const suitTop = document.getElementById('suitTop');
+      const rankCenter = document.getElementById('rankCenter');
+      const suitCenter = document.getElementById('suitCenter');
+      const rankBottom = document.getElementById('rankBottom');
+      const suitBottom = document.getElementById('suitBottom');
+
+      const popupText = document.getElementById('popupText');
+      const btnLow = document.getElementById('btnLow');
+      const btnSame = document.getElementById('btnSame');
+      const btnHigh = document.getElementById('btnHigh');
+      const btnCashout = document.getElementById('btnCashout');
+
+      const gameOverModal = document.getElementById('gameOverModal');
+      const newRecordBadge = document.getElementById('newRecordBadge');
+      const finalScore = document.getElementById('finalScore');
+      const finalBest = document.getElementById('finalBest');
+      const shareBtn = document.getElementById('shareBtn');
+      const shareXBtn = document.getElementById('shareXBtn');
+      const retryBtn = document.getElementById('retryBtn');
+
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function soundFlip() {
+        playTone(420, 0.06, 'triangle', 0.05, 0);
+        playTone(620, 0.05, 'sine', 0.04, 0.03);
+      }
+
+      function soundWin(currentStreak) {
+        const base = Math.min(880, 440 + currentStreak * 55);
+        playTone(base, 0.12, 'triangle', 0.1, 0);
+        playTone(base * 1.25, 0.16, 'triangle', 0.1, 0.06);
+      }
+
+      function soundSameJackpot() {
+        [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
+          playTone(f, 0.28, 'triangle', 0.12, i * 0.065);
+        });
+      }
+
+      function soundCashout() {
+        playTone(659, 0.1, 'sine', 0.09, 0);
+        playTone(880, 0.12, 'sine', 0.09, 0.06);
+        playTone(1174, 0.22, 'triangle', 0.1, 0.12);
+      }
+
+      function soundLose() {
+        playTone(190, 0.16, 'sawtooth', 0.1, 0);
+        playTone(120, 0.28, 'sawtooth', 0.09, 0.08);
+      }
+
+      let particles = [];
+      let fxRafId = null;
+
+      function resizeFx() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+
+      function spawnParticles(count = 36, palette = ['#ffd000', '#22d3ee', '#10d990']) {
+        const cx = fxCanvas.width / 2;
+        const cy = fxCanvas.height * 0.45;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.5 + Math.random() * 8;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.5,
+            size: 5 + Math.random() * 5,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            life: 1,
+            decay: 0.015 + Math.random() * 0.015
+          });
+        }
+        if (!fxRafId) fxLoop();
+      }
+
+      function fxLoop() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.globalAlpha = p.life;
+          fxCtx.fillStyle = p.color;
+          fxCtx.strokeStyle = '#1e1b4b';
+          fxCtx.lineWidth = 1.5;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.stroke();
+        }
+        fxCtx.globalAlpha = 1;
+        if (particles.length > 0) fxRafId = requestAnimationFrame(fxLoop);
+        else fxRafId = null;
+      }
+
+      function getMultiplier(s) {
+        if (s < MULTIPLIERS.length) return MULTIPLIERS[s];
+        return MULTIPLIERS[MULTIPLIERS.length - 1] + (s - MULTIPLIERS.length + 1) * 15;
+      }
+
+      function randomCard() {
+        const value = Math.floor(Math.random() * 13) + 1;
+        const suit = SUITS[Math.floor(Math.random() * SUITS.length)];
+        return {
+          value,
+          label: RANK_LABELS[value] || String(value),
+          suit: suit.symbol,
+          color: suit.color
+        };
+      }
+
+      function loadBest() {
+        try {
+          const v = Number(localStorage.getItem(STORAGE_KEY));
+          if (isFinite(v) && v > 0) bestScore = Math.floor(v);
+        } catch (e) {}
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(bestScore));
+        } catch (e) {}
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) history = parsed.slice(0, 10);
+          }
+        } catch (e) {}
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, 10)));
+        } catch (e) {}
+      }
+
+      function formatNum(n) {
+        return Math.floor(n).toLocaleString('ja-JP');
+      }
+
+      let popupTimer = null;
+      function showPopup(text, typeClass) {
+        popupText.textContent = text;
+        popupText.className = `popup-text ${typeClass} show`;
+        clearTimeout(popupTimer);
+        popupTimer = setTimeout(() => {
+          popupText.classList.remove('show');
+        }, 1000);
+      }
+
+      function flash(cls, dur = 260) {
+        flashOverlay.className = `flash-overlay ${cls}`;
+        setTimeout(() => {
+          flashOverlay.className = 'flash-overlay';
+        }, dur);
+      }
+
+      function renderCard(card) {
+        rankTop.textContent = card.label;
+        suitTop.textContent = card.suit;
+        rankCenter.textContent = card.label;
+        suitCenter.textContent = card.suit;
+        rankBottom.textContent = card.label;
+        suitBottom.textContent = card.suit;
+        cardFront.classList.toggle('red', card.color === 'red');
+      }
+
+      function renderHistory() {
+        historyBar.innerHTML = '<span class="history-label">履歴</span>';
+        history.forEach(c => {
+          const el = document.createElement('div');
+          el.className = `mini-card ${c.color === 'red' ? 'red' : ''}`;
+          el.textContent = `${c.suit}${c.label}`;
+          historyBar.appendChild(el);
+        });
+      }
+
+      function updateUI() {
+        scoreDisplay.textContent = formatNum(score);
+        bestDisplay.textContent = formatNum(bestScore);
+
+        if (streak >= 3) {
+          streakDisplay.textContent = `🔥 ${streak}`;
+          streakDisplay.className = 'stat-val fire';
+          potBanner.classList.add('hot');
+          multBadge.className = 'mult-badge fire';
+        } else {
+          streakDisplay.textContent = String(streak);
+          streakDisplay.className = 'stat-val';
+          potBanner.classList.remove('hot');
+          multBadge.className = 'mult-badge';
+        }
+
+        const hearts = livesDisplay.querySelectorAll('.heart');
+        hearts.forEach((h, i) => {
+          h.classList.toggle('lost', i >= lives);
+        });
+
+        const nextMult = getMultiplier(streak);
+        potDisplay.textContent = formatNum(pendingScore);
+        multBadge.textContent = `次倍率 ${nextMult}x`;
+
+        btnLow.disabled = isAnimating || lives <= 0;
+        btnSame.disabled = isAnimating || lives <= 0;
+        btnHigh.disabled = isAnimating || lives <= 0;
+
+        if (pendingScore > 0 && !isAnimating && lives > 0) {
+          btnCashout.disabled = false;
+          btnCashout.classList.add('active');
+          btnCashout.textContent = `CASH OUT（+${formatNum(pendingScore)} 確定）`;
+        } else {
+          btnCashout.disabled = true;
+          btnCashout.classList.remove('active');
+          btnCashout.textContent = 'CASH OUT（確定）';
+        }
+      }
+
+      function initGame() {
+        score = 0;
+        lives = 3;
+        streak = 0;
+        pendingScore = 0;
+        isAnimating = false;
+        isNewRecord = false;
+        gameOverModal.classList.remove('open');
+        newRecordBadge.classList.remove('show');
+        shareBtn.textContent = '📤 シェアする';
+
+        currentCard = randomCard();
+        history.unshift(currentCard);
+        if (history.length > 10) history.pop();
+        saveHistory();
+        cardSlot.classList.remove('flipped');
+        renderCard(currentCard);
+        renderHistory();
+        updateUI();
+      }
+
+      function wait(ms) {
+        return new Promise(res => setTimeout(res, ms));
+      }
+
+      async function makeGuess(choice) {
+        if (isAnimating || lives <= 0) return;
+        ensureAudio();
+        isAnimating = true;
+        updateUI();
+
+        const prevCard = currentCard;
+        const nextCard = randomCard();
+
+        soundFlip();
+        cardSlot.classList.add('flipped');
+        await wait(240);
+
+        currentCard = nextCard;
+        renderCard(currentCard);
+        history.unshift(currentCard);
+        if (history.length > 10) history.pop();
+        saveHistory();
+        renderHistory();
+        cardSlot.classList.remove('flipped');
+        await wait(260);
+
+        const isWin =
+          (choice === 'high' && nextCard.value > prevCard.value) ||
+          (choice === 'low' && nextCard.value < prevCard.value) ||
+          (choice === 'same' && nextCard.value === prevCard.value);
+
+        if (isWin) {
+          const isSame = choice === 'same';
+          const mult = getMultiplier(streak);
+          streak += 1;
+
+          if (isSame) {
+            const bonus = Math.floor(BASE_POINTS * mult * 10);
+            pendingScore = (pendingScore > 0 ? pendingScore : 0) + bonus;
+            soundSameJackpot();
+            flash('same', 420);
+            spawnParticles(70, ['#ff4d94', '#ffd000', '#22d3ee', '#ffffff']);
+            showPopup(`🎉 SAME!! +${formatNum(bonus)}`, 'popup-same');
+          } else {
+            const gain = Math.floor(BASE_POINTS * mult);
+            pendingScore += gain;
+            soundWin(streak);
+            flash('gold', 240);
+            spawnParticles(streak >= 3 ? 42 : 20, ['#ffd000', '#10d990', '#22d3ee']);
+            showPopup(`✨ HIT! +${formatNum(gain)}`, 'popup-win');
+          }
+        } else {
+          const lostPot = pendingScore;
+          pendingScore = 0;
+          streak = 0;
+          lives -= 1;
+
+          soundLose();
+          flash('red', 320);
+          appEl.classList.remove('shake');
+          void appEl.offsetWidth;
+          appEl.classList.add('shake');
+          showPopup(
+            lostPot > 0 ? `💥 BURST! -${formatNum(lostPot)}` : 'MISS! LIFE -1',
+            'popup-lose'
+          );
+        }
+
+        isAnimating = false;
+        updateUI();
+
+        if (lives <= 0) {
+          await wait(500);
+          showGameOver();
+        }
+      }
+
+      function cashOut() {
+        if (isAnimating || pendingScore <= 0 || lives <= 0) return;
+        ensureAudio();
+        const gained = pendingScore;
+        score += gained;
+        pendingScore = 0;
+        streak = 0;
+
+        if (score > bestScore) {
+          bestScore = score;
+          saveBest();
+        }
+
+        soundCashout();
+        flash('gold', 260);
+        spawnParticles(32, ['#10d990', '#22d3ee', '#ffd000']);
+        showPopup(`💰 +${formatNum(gained)} 確定！`, 'popup-win');
+        updateUI();
+      }
+
+      function buildShareText() {
+        const recordText = isNewRecord ? ' 🏆ベスト更新！' : '';
+        return `🃏 ALL OR ZERO で ${formatNum(score)} 点獲得！${recordText}（BEST: ${formatNum(bestScore)}） #ALLORZERO`;
+      }
+
+      function getShareUrl() {
+        return location.protocol.startsWith('http') ? location.href : '';
+      }
+
+      async function shareScore() {
+        const text = buildShareText();
+        const url = getShareUrl();
+        const shareData = url ? { title: 'ALL OR ZERO', text, url } : { title: 'ALL OR ZERO', text };
+
+        if (navigator.share) {
+          try {
+            await navigator.share(shareData);
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+
+        const copyText = url ? `${text}\n${url}` : text;
+        try {
+          await navigator.clipboard.writeText(copyText);
+          shareBtn.textContent = '✅ コピーしました！';
+          setTimeout(() => {
+            shareBtn.textContent = '📤 シェアする';
+          }, 2000);
+        } catch (e) {
+          prompt('以下をコピーしてシェアしてください', copyText);
+        }
+      }
+
+      function shareToX() {
+        const text = buildShareText();
+        const url = getShareUrl();
+        const params = new URLSearchParams({ text });
+        if (url) params.set('url', url);
+        window.open(`https://twitter.com/intent/tweet?${params.toString()}`, '_blank', 'noopener,noreferrer');
+      }
+
+      function showGameOver() {
+        isNewRecord = false;
+        if (score > bestScore) {
+          bestScore = score;
+          saveBest();
+          isNewRecord = true;
+        }
+        finalScore.textContent = formatNum(score);
+        finalBest.textContent = formatNum(bestScore);
+        newRecordBadge.classList.toggle('show', isNewRecord);
+        shareBtn.textContent = '📤 シェアする';
+        gameOverModal.classList.add('open');
+        updateUI();
+      }
+
+      btnLow.addEventListener('click', () => makeGuess('low'));
+      btnSame.addEventListener('click', () => makeGuess('same'));
+      btnHigh.addEventListener('click', () => makeGuess('high'));
+      btnCashout.addEventListener('click', cashOut);
+      shareBtn.addEventListener('click', shareScore);
+      shareXBtn.addEventListener('click', shareToX);
+      retryBtn.addEventListener('click', initGame);
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        soundBtn.classList.toggle('muted', !soundEnabled);
+      });
+
+      window.addEventListener('resize', resizeFx);
+
+      loadBest();
+      loadHistory();
+      resizeFx();
+      initGame();
+    })();
+  </script>
+</body>
+</html>
