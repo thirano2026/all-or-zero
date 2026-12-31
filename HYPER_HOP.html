@@ -291,20 +291,42 @@
       var BEST_KEY = "hyper_hop_best_v1";
       function loadBest() {
         try {
-          var v = Number(localStorage.getItem(BEST_KEY) || 0);
-          return isNaN(v) ? 0 : v;
+          var raw = localStorage.getItem(BEST_KEY);
+          if (raw === null) return 0;
+          var v = Number(raw);
+          if (!Number.isFinite(v) || v < 0) return 0;
+          return Math.floor(v);
         } catch (_) {
           return 0;
         }
       }
       function saveBest(val) {
         try {
-          localStorage.setItem(BEST_KEY, String(val));
+          var safeVal = Math.max(0, Math.floor(Number(val) || 0));
+          localStorage.setItem(BEST_KEY, String(safeVal));
         } catch (_) {}
       }
 
       var bestHeight = loadBest();
       bestEl.textContent = String(bestHeight);
+
+      function persistBestIfHigher(candidate) {
+        var nextBest = Math.max(bestHeight, Math.max(0, Math.floor(Number(candidate) || 0)));
+        if (nextBest !== bestHeight) {
+          bestHeight = nextBest;
+          saveBest(bestHeight);
+        }
+        bestEl.textContent = String(bestHeight);
+      }
+
+      window.addEventListener("pagehide", function () {
+        persistBestIfHigher(getMeters());
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") {
+          persistBestIfHigher(getMeters());
+        }
+      });
 
       var audioCtx = null;
       var soundOn = true;
@@ -653,11 +675,7 @@
         state = "gameover";
         playTone(170, 0.28, "sawtooth", 0.08);
         var meters = getMeters();
-        if (meters > bestHeight) {
-          bestHeight = meters;
-          saveBest(bestHeight);
-          bestEl.textContent = String(bestHeight);
-        }
+        persistBestIfHigher(meters);
         overlayTitle.textContent = "GAME OVER";
         overlayDesc.textContent = "底まで落ちてしまった！タイミングを合わせて再挑戦。";
         finalScoreEl.textContent = meters + "m";
@@ -912,10 +930,7 @@
 
         var meters = getMeters();
         scoreEl.textContent = String(meters);
-        if (meters > bestHeight) {
-          bestHeight = meters;
-          bestEl.textContent = String(bestHeight);
-        }
+        persistBestIfHigher(meters);
       }
 
       function drawSpring(sh) {
