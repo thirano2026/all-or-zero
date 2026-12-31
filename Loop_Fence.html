@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ループ・フェンス (Loop Fence)</title>
+  <style>
+    /* ===========================
+       リセット & ベースデザイン
+       =========================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-grad-start: #f1f5f9;
+      --bg-grad-mid: #eef2ff;
+      --bg-grad-end: #e0f2fe;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text-main: #0f172a;
+      --text-sub: #64748b;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --accent: #0ea5e9;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --success-glow: rgba(16, 185, 129, 0.45);
+      --hint: #f59e0b;
+      --hint-soft: #fffbeb;
+      --danger: #e11d48;
+      --danger-soft: #ffe4e6;
+      --dot-color: #334155;
+      --edge-idle: rgba(148, 163, 184, 0.28);
+      --edge-active: #1e293b;
+      --edge-x: #f43f5e;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.09);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.16);
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 24px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: linear-gradient(155deg, var(--bg-grad-start) 0%, var(--bg-grad-mid) 52%, var(--bg-grad-end) 100%);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 10px 24px;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ===========================
+       ボタン共通（高さ44px以上保証）
+       =========================== */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* ===========================
+       ヘッダー
+       =========================== */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .save-badge {
+      font-size: 10px;
+      font-weight: 800;
+      color: #047857;
+      background: var(--success-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-pill {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-rules {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      font-size: 17px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ===========================
+       難易度選択（3段階・高さ44px以上）
+       =========================== */
+    .difficulty-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      background: #e2e8f0;
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .diff-btn {
+      min-height: 44px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+    }
+
+    .diff-btn .diff-sub {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    .diff-btn.active {
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .diff-btn.active[data-diff="easy"] { color: #059669; }
+    .diff-btn.active[data-diff="medium"] { color: #d97706; }
+    .diff-btn.active[data-diff="hard"] { color: #4f46e5; }
+
+    /* ===========================
+       ツールモード切替（線 / ×）
+       =========================== */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 6px 8px;
+    }
+
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      flex: 1;
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mode-btn.active.line-mode {
+      background: var(--surface);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn.active.x-mode {
+      background: var(--surface);
+      color: var(--danger);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .edge-count-pill {
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .edge-count-pill strong {
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    /* ===========================
+       パズル盤面（SVG・タッチ最適化）
+       =========================== */
+    .board-card {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .board-card.solved {
+      border-color: var(--success);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18), var(--shadow-md);
+    }
+
+    #board-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .cell-number {
+      font-weight: 900;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: var(--text-main);
+      pointer-events: none;
+      transition: fill 0.15s ease, transform 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cell-number.ok {
+      fill: var(--success);
+    }
+
+    .cell-number.over {
+      fill: var(--danger);
+    }
+
+    .edge-hit {
+      fill: transparent;
+      cursor: pointer;
+    }
+
+    .edge-guide {
+      stroke: var(--edge-idle);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    .edge-active {
+      stroke: var(--edge-active);
+      stroke-width: 7.5;
+      stroke-linecap: round;
+      pointer-events: none;
+      transition: stroke 0.25s ease, stroke-width 0.12s ease;
+    }
+
+    .edge-active.hinted {
+      stroke: var(--hint);
+      filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.55));
+      animation: hintPulse 0.9s ease-in-out 2 alternate;
+    }
+
+    .edge-active.solved {
+      stroke: var(--success);
+      filter: drop-shadow(0 0 6px var(--success-glow));
+      animation: pulseLoop 1.1s ease-in-out infinite alternate;
+    }
+
+    .edge-x {
+      stroke: var(--edge-x);
+      stroke-width: 3;
+      stroke-linecap: round;
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    .edge-x.hinted {
+      stroke: var(--hint);
+      stroke-width: 4;
+      opacity: 1;
+      filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.55));
+    }
+
+    .vertex-dot {
+      fill: var(--dot-color);
+      pointer-events: none;
+      transition: fill 0.25s ease;
+    }
+
+    .vertex-dot.solved {
+      fill: #059669;
+    }
+
+    @keyframes pulseLoop {
+      from { stroke-width: 7.5; }
+      to { stroke-width: 9.2; }
+    }
+
+    @keyframes hintPulse {
+      from { stroke-width: 7.5; }
+      to { stroke-width: 10.5; }
+    }
+
+    /* ===========================
+       クリア時インラインバナー（画面切替なし）
+       =========================== */
+    .cleared-banner {
+      background: var(--success-soft);
+      border: 1.5px solid rgba(16, 185, 129, 0.45);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: modalIn 0.25s ease;
+    }
+
+    .cleared-banner-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #065f46;
+      line-height: 1.25;
+    }
+
+    .cleared-banner-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: #047857;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .btn-banner-next {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--success);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.28);
+    }
+
+    /* ===========================
+       操作ヒント
+       =========================== */
+    .hint-line {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      min-height: 18px;
+    }
+
+    .hint-line.hint-active {
+      color: #b45309;
+    }
+
+    /* ===========================
+       下部アクションバー（高さ48px以上）
+       =========================== */
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .tool-btn {
+      min-height: 52px;
+      padding: 8px 4px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tool-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .tool-btn.hint {
+      background: var(--hint-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #b45309;
+    }
+
+    .tool-btn.reset {
+      color: var(--danger);
+    }
+
+    .tool-btn.primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+    }
+
+    /* ===========================
+       モーダル
+       =========================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 370px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: modalIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-icon-close {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-sub);
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--surface-soft);
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .rule-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .rule-num.c2 { background: var(--accent); }
+    .rule-num.c3 { background: var(--success); }
+    .rule-num.c4 { background: var(--danger); }
+
+    .btn-modal-primary {
+      min-height: 48px;
+      width: 100%;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 紙吹雪 */
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M5 5h8v6h6v8H5z"/>
+            <circle cx="5" cy="5" r="1.4" fill="currentColor" stroke="none"/>
+            <circle cx="13" cy="5" r="1.4" fill="currentColor" stroke="none"/>
+            <circle cx="19" cy="11" r="1.4" fill="currentColor" stroke="none"/>
+            <circle cx="19" cy="19" r="1.4" fill="currentColor" stroke="none"/>
+            <circle cx="5" cy="19" r="1.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">ループ・フェンス</h1>
+          <div class="brand-sub-row">
+            <span class="brand-sub">LOOP FENCE</span>
+            <span id="save-badge" class="save-badge" title="進行状況はブラウザに自動保存されます">自動保存</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="timer-pill" title="経過時間">
+          <span>⏱</span>
+          <span id="hud-timer">00:00</span>
+        </div>
+        <button id="btn-rules" class="btn-rules" type="button" aria-label="ルールを見る">?</button>
+      </div>
+    </header>
+
+    <!-- 難易度選択（3段階） -->
+    <div id="difficulty-bar" class="difficulty-bar" role="group" aria-label="難易度選択">
+      <button class="diff-btn active" type="button" data-diff="easy">
+        <span>初級</span>
+        <span class="diff-sub">4×4</span>
+      </button>
+      <button class="diff-btn" type="button" data-diff="medium">
+        <span>中級</span>
+        <span class="diff-sub">5×5</span>
+      </button>
+      <button class="diff-btn" type="button" data-diff="hard">
+        <span>上級</span>
+        <span class="diff-sub">6×6</span>
+      </button>
+    </div>
+
+    <!-- 入力モード切替（線 / ×）＆ ステータス -->
+    <section class="mode-bar" aria-label="入力モード">
+      <div class="mode-toggle" role="group" aria-label="線と×の切り替え">
+        <button id="btn-mode-line" class="mode-btn active line-mode" type="button">
+          <span>━</span>
+          <span>線</span>
+        </button>
+        <button id="btn-mode-x" class="mode-btn x-mode" type="button">
+          <span>✕</span>
+          <span>×印</span>
+        </button>
+      </div>
+      <div class="edge-count-pill">
+        <div>条件達成</div>
+        <div><strong id="hud-clues-ok">0</strong> / <span id="hud-clues-total">0</span></div>
+      </div>
+    </section>
+
+    <!-- SVG パズル盤面 -->
+    <section id="board-card" class="board-card" aria-label="パズル盤面">
+      <svg id="board-svg" viewBox="0 0 400 400" role="img" aria-label="ループ・フェンスのマス目"></svg>
+    </section>
+
+    <!-- クリア時インラインバナー（画面切り替えなし） -->
+    <section id="cleared-banner" class="cleared-banner hidden" aria-live="polite">
+      <div>
+        <div id="cleared-title" class="cleared-banner-title">🎉 クリア！きれいな1つのループが完成</div>
+        <div id="cleared-meta" class="cleared-banner-meta">タイム 00:00 ・ 0手 ・ ヒント 0回</div>
+      </div>
+      <button id="btn-next-stage" class="btn-banner-next" type="button">次の問題へ →</button>
+    </section>
+
+    <p id="hint-line" class="hint-line">辺をタップして線（または×印）を切り替え・1つの輪にしよう！</p>
+
+    <!-- 下部アクションバー -->
+    <nav class="toolbar" aria-label="操作ボタン">
+      <button id="btn-undo" class="tool-btn" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+        </svg>
+        <span>戻す</span>
+      </button>
+
+      <button id="btn-hint" class="tool-btn hint" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+        </svg>
+        <span>ヒント</span>
+      </button>
+
+      <button id="btn-reset" class="tool-btn reset" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>リセット</span>
+      </button>
+
+      <button id="btn-new" class="tool-btn primary" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582M20 20v-5h-.581M9 9h6v6H9z"/>
+        </svg>
+        <span>新しい問題</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- ルール説明モーダル -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title" class="modal-title">あそびかた</h2>
+        <button id="btn-close-rules" class="btn-icon-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <div class="rule-list">
+        <div class="rule-item">
+          <span class="rule-num">1</span>
+          <p>点と点のあいだの<strong>辺（線）</strong>をタップして、フェンスを引きます。</p>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num c2">2</span>
+          <p>マスの数字（0〜3）は、そのマスを囲む<strong>4辺のうち、線を引く本数</strong>を表します。</p>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num c3">3</span>
+          <p>本数がぴったり合うと数字が<strong style="color:var(--success)">緑色</strong>になり、多すぎると<strong style="color:var(--danger)">赤色</strong>になります。</p>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num c4">4</span>
+          <p>すべての線が<strong>枝分かれ・交差なし・1つの大きな輪（ループ）</strong>につながればクリア！</p>
+        </div>
+      </div>
+      <p style="font-size: 11.5px; color: var(--text-sub); font-weight: 700;">
+        💡 進行状況は自動保存されます。途中で閉じても次回そのまま続きから遊べます。
+      </p>
+      <button id="btn-rules-ok" class="btn-modal-primary" type="button">わかった！</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'loop_fence_save_v1';
+
+      // ===========================
+      // 難易度設定
+      // ===========================
+      const DIFFICULTIES = {
+        easy:   { label: '初級', size: 4, hintDensity: 0.75 },
+        medium: { label: '中級', size: 5, hintDensity: 0.60 },
+        hard:   { label: '上級', size: 6, hintDensity: 0.50 },
+      };
+
+      // ===========================
+      // ゲーム状態
+      // edgeState: 0 = 空, 1 = 線 (active), 2 = ×印
+      // ===========================
+      const state = {
+        difficulty: 'easy',
+        gridSize: 4,
+        inputMode: 'line', // 'line' | 'x'
+        clues: [],         // clues[r][c] = 0..3 or null
+        solutionInside: [],// inside[r][c] = boolean (正解ループ内側)
+        hEdges: [],        // (N+1) x N
+        vEdges: [],        // N x (N+1)
+        history: [],       // 操作履歴 { type: 'h'|'v', r, c, prev }
+        lastHint: null,    // { type: 'h'|'v', r, c } | null
+        hintsUsed: 0,
+        moves: 0,
+        seconds: 0,
+        timerId: null,
+        isSolved: false,
+      };
+
+      // ===========================
+      // DOM参照
+      // ===========================
+      const el = {
+        saveBadge: document.getElementById('save-badge'),
+        boardCard: document.getElementById('board-card'),
+        boardSvg: document.getElementById('board-svg'),
+        clearedBanner: document.getElementById('cleared-banner'),
+        clearedTitle: document.getElementById('cleared-title'),
+        clearedMeta: document.getElementById('cleared-meta'),
+        hintLine: document.getElementById('hint-line'),
+        hudTimer: document.getElementById('hud-timer'),
+        hudCluesOk: document.getElementById('hud-clues-ok'),
+        hudCluesTotal: document.getElementById('hud-clues-total'),
+        diffBtns: document.querySelectorAll('.diff-btn'),
+        btnModeLine: document.getElementById('btn-mode-line'),
+        btnModeX: document.getElementById('btn-mode-x'),
+        btnUndo: document.getElementById('btn-undo'),
+        btnHint: document.getElementById('btn-hint'),
+        btnReset: document.getElementById('btn-reset'),
+        btnNew: document.getElementById('btn-new'),
+        btnRules: document.getElementById('btn-rules'),
+        btnCloseRules: document.getElementById('btn-close-rules'),
+        btnRulesOk: document.getElementById('btn-rules-ok'),
+        rulesModal: document.getElementById('rules-modal'),
+        btnNextStage: document.getElementById('btn-next-stage'),
+      };
+
+      // SVG要素のキャッシュ
+      let svgRefs = {
+        clueTexts: [],
+        hActive: [],
+        hX: [],
+        vActive: [],
+        vX: [],
+        dots: [],
+      };
+
+      // ===========================
+      // ユーティリティ
+      // ===========================
+      function vibrate(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (_) {
+          // 非対応ブラウザでは無視
+        }
+      }
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function svgEl(tag, attrs = {}) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        return node;
+      }
+
+      // ===========================
+      // 自動保存 & 復元（localStorage）
+      // ===========================
+      function saveProgress() {
+        try {
+          const payload = {
+            version: 1,
+            difficulty: state.difficulty,
+            gridSize: state.gridSize,
+            inputMode: state.inputMode,
+            clues: state.clues,
+            solutionInside: state.solutionInside,
+            hEdges: state.hEdges,
+            vEdges: state.vEdges,
+            history: state.history,
+            lastHint: state.lastHint,
+            hintsUsed: state.hintsUsed,
+            moves: state.moves,
+            seconds: state.seconds,
+            isSolved: state.isSolved,
+            savedAt: Date.now(),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          el.saveBadge.textContent = '保存済み';
+        } catch (_) {
+          el.saveBadge.textContent = '保存不可';
+        }
+      }
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (!data || !DIFFICULTIES[data.difficulty]) return false;
+          const expectedSize = DIFFICULTIES[data.difficulty].size;
+          if (
+            data.gridSize !== expectedSize ||
+            !Array.isArray(data.clues) ||
+            !Array.isArray(data.solutionInside) ||
+            !Array.isArray(data.hEdges) ||
+            !Array.isArray(data.vEdges)
+          ) {
+            return false;
+          }
+
+          state.difficulty = data.difficulty;
+          state.gridSize = expectedSize;
+          state.inputMode = data.inputMode === 'x' ? 'x' : 'line';
+          state.clues = data.clues;
+          state.solutionInside = data.solutionInside;
+          state.hEdges = data.hEdges;
+          state.vEdges = data.vEdges;
+          state.history = Array.isArray(data.history) ? data.history : [];
+          state.lastHint = data.lastHint || null;
+          state.hintsUsed = Number(data.hintsUsed) || 0;
+          state.moves = Number(data.moves) || 0;
+          state.seconds = Number(data.seconds) || 0;
+          state.isSolved = Boolean(data.isSolved);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // ===========================
+      // 確実に解ける単一閉ループ問題生成
+      // ===========================
+      function isConnected(grid, targetVal) {
+        const n = grid.length;
+        let total = 0;
+        let start = null;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (grid[r][c] === targetVal) {
+              total++;
+              if (!start) start = [r, c];
+            }
+          }
+        }
+        if (total === 0) return false;
+        const visited = Array.from({ length: n }, () => Array(n).fill(false));
+        const queue = [start];
+        visited[start[0]][start[1]] = true;
+        let count = 0;
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (queue.length > 0) {
+          const [r, c] = queue.shift();
+          count++;
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < n && nc >= 0 && nc < n && !visited[nr][nc] && grid[nr][nc] === targetVal) {
+              visited[nr][nc] = true;
+              queue.push([nr, nc]);
+            }
+          }
+        }
+        return count === total;
+      }
+
+      function hasNoHoles(inside) {
+        const n = inside.length;
+        const visited = Array.from({ length: n }, () => Array(n).fill(false));
+        const queue = [];
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (!inside[r][c] && (r === 0 || r === n - 1 || c === 0 || c === n - 1)) {
+              visited[r][c] = true;
+              queue.push([r, c]);
+            }
+          }
+        }
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (queue.length > 0) {
+          const [r, c] = queue.shift();
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < n && nc >= 0 && nc < n && !inside[nr][nc] && !visited[nr][nc]) {
+              visited[nr][nc] = true;
+              queue.push([nr, nc]);
+            }
+          }
+        }
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (!inside[r][c] && !visited[r][c]) return false;
+          }
+        }
+        return true;
+      }
+
+      function isSimpleLoopBoundary(inside) {
+        const n = inside.length;
+        const deg = Array.from({ length: n + 1 }, () => Array(n + 1).fill(0));
+        let activeEdges = 0;
+
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c < n; c++) {
+            const topIn = r > 0 ? inside[r - 1][c] : false;
+            const botIn = r < n ? inside[r][c] : false;
+            if (topIn !== botIn) {
+              deg[r][c]++;
+              deg[r][c + 1]++;
+              activeEdges++;
+            }
+          }
+        }
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c <= n; c++) {
+            const leftIn = c > 0 ? inside[r][c - 1] : false;
+            const rightIn = c < n ? inside[r][c] : false;
+            if (leftIn !== rightIn) {
+              deg[r][c]++;
+              deg[r + 1][c]++;
+              activeEdges++;
+            }
+          }
+        }
+        if (activeEdges < 4) return false;
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c <= n; c++) {
+            if (deg[r][c] !== 0 && deg[r][c] !== 2) return false;
+          }
+        }
+        return true;
+      }
+
+      function generatePuzzle(size, hintDensity) {
+        const inside = Array.from({ length: size }, () => Array(size).fill(false));
+        const r0 = Math.max(0, Math.floor((size - 2) / 2));
+        const c0 = Math.max(0, Math.floor((size - 2) / 2));
+        inside[r0][c0] = true;
+        inside[r0][c0 + 1] = true;
+        inside[r0 + 1][c0] = true;
+        inside[r0 + 1][c0 + 1] = true;
+
+        const targetInsideCount = Math.max(4, Math.floor(size * size * (0.4 + Math.random() * 0.2)));
+        let insideCount = 4;
+
+        const steps = size * size * 10;
+        for (let s = 0; s < steps; s++) {
+          const r = randInt(0, size - 1);
+          const c = randInt(0, size - 1);
+          const prev = inside[r][c];
+
+          if (prev && insideCount <= 3) continue;
+          if (!prev && insideCount >= Math.min(size * size - 2, targetInsideCount + 3)) continue;
+
+          inside[r][c] = !prev;
+          if (
+            !isConnected(inside, true) ||
+            !hasNoHoles(inside) ||
+            !isSimpleLoopBoundary(inside)
+          ) {
+            inside[r][c] = prev;
+          } else {
+            insideCount += prev ? -1 : 1;
+          }
+        }
+
+        const fullClues = Array.from({ length: size }, () => Array(size).fill(0));
+        const positions = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const self = inside[r][c];
+            let edges = 0;
+            if ((r > 0 ? inside[r - 1][c] : false) !== self) edges++;
+            if ((r < size - 1 ? inside[r + 1][c] : false) !== self) edges++;
+            if ((c > 0 ? inside[r][c - 1] : false) !== self) edges++;
+            if ((c < size - 1 ? inside[r][c + 1] : false) !== self) edges++;
+            fullClues[r][c] = edges;
+            positions.push([r, c]);
+          }
+        }
+
+        for (let i = positions.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [positions[i], positions[j]] = [positions[j], positions[i]];
+        }
+        const keepCount = Math.max(4, Math.round(size * size * hintDensity));
+        const clues = Array.from({ length: size }, () => Array(size).fill(null));
+        for (let i = 0; i < keepCount; i++) {
+          const [r, c] = positions[i];
+          clues[r][c] = fullClues[r][c];
+        }
+        return { clues, inside };
+      }
+
+      function getSolutionEdgeState(type, r, c) {
+        const n = state.gridSize;
+        const inside = state.solutionInside;
+        if (type === 'h') {
+          const topIn = r > 0 ? inside[r - 1][c] : false;
+          const botIn = r < n ? inside[r][c] : false;
+          return topIn !== botIn ? 1 : 2;
+        }
+        const leftIn = c > 0 ? inside[r][c - 1] : false;
+        const rightIn = c < n ? inside[r][c] : false;
+        return leftIn !== rightIn ? 1 : 2;
+      }
+
+      // ===========================
+      // ゲーム開始・復元 & タイマー
+      // ===========================
+      function syncModeButtons() {
+        const isLine = state.inputMode === 'line';
+        el.btnModeLine.classList.toggle('active', isLine);
+        el.btnModeX.classList.toggle('active', !isLine);
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timerId = setInterval(() => {
+          if (!state.isSolved) {
+            state.seconds++;
+            el.hudTimer.textContent = formatTime(state.seconds);
+            saveProgress();
+          }
+        }, 1000);
+      }
+
+      function applyClearedBannerState() {
+        if (!state.isSolved) {
+          el.boardCard.classList.remove('solved');
+          el.clearedBanner.classList.add('hidden');
+          return;
+        }
+        const label = DIFFICULTIES[state.difficulty].label;
+        el.boardCard.classList.add('solved');
+        el.clearedTitle.textContent = `🎉 ${label}（${state.gridSize}×${state.gridSize}）クリア！`;
+        el.clearedMeta.textContent = `タイム ${formatTime(state.seconds)} ・ ${state.moves}手 ・ ヒント ${state.hintsUsed}回`;
+        el.clearedBanner.classList.remove('hidden');
+      }
+
+      function startGame(diff = state.difficulty, { restore = false } = {}) {
+        const restored = restore && loadProgress();
+        if (!restored) {
+          state.difficulty = diff;
+          const cfg = DIFFICULTIES[diff];
+          state.gridSize = cfg.size;
+          const puzzle = generatePuzzle(cfg.size, cfg.hintDensity);
+          state.clues = puzzle.clues;
+          state.solutionInside = puzzle.inside;
+          state.hEdges = Array.from({ length: cfg.size + 1 }, () => Array(cfg.size).fill(0));
+          state.vEdges = Array.from({ length: cfg.size }, () => Array(cfg.size + 1).fill(0));
+          state.history = [];
+          state.lastHint = null;
+          state.hintsUsed = 0;
+          state.moves = 0;
+          state.seconds = 0;
+          state.isSolved = false;
+        }
+
+        el.hudTimer.textContent = formatTime(state.seconds);
+        el.diffBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.diff === state.difficulty);
+        });
+        syncModeButtons();
+        applyClearedBannerState();
+
+        if (state.isSolved) {
+          stopTimer();
+          setHintStatus('完成したループをそのまま表示中です。「次の問題へ」で次へ進めます。', false);
+        } else {
+          startTimer();
+          if (restored && (state.moves > 0 || state.seconds > 0)) {
+            setHintStatus('前回の続きから再開しました（自動保存中）。', false);
+          } else {
+            setHintStatus('辺をタップして線（または×印）を切り替え・1つの輪にしよう！', false);
+          }
+        }
+
+        buildSvgBoard();
+        render();
+        saveProgress();
+      }
+
+      function stopTimer() {
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function setHintStatus(text, isHint = false) {
+        el.hintLine.textContent = text;
+        el.hintLine.classList.toggle('hint-active', isHint);
+      }
+
+      // ===========================
+      // SVG 盤面構築（広い透明ヒットターゲット付き）
+      // ===========================
+      function buildSvgBoard() {
+        const n = state.gridSize;
+        const pad = 28;
+        const totalSize = 400;
+        const step = (totalSize - pad * 2) / n;
+        const hitThick = Math.min(34, step * 0.56);
+        const fontSize = n >= 6 ? 26 : n >= 5 ? 30 : 35;
+
+        const svg = el.boardSvg;
+        svg.innerHTML = '';
+        svg.setAttribute('viewBox', `0 0 ${totalSize} ${totalSize}`);
+
+        svgRefs = {
+          clueTexts: Array.from({ length: n }, () => Array(n).fill(null)),
+          hActive: Array.from({ length: n + 1 }, () => Array(n).fill(null)),
+          hX: Array.from({ length: n + 1 }, () => Array(n).fill(null)),
+          vActive: Array.from({ length: n }, () => Array(n + 1).fill(null)),
+          vX: Array.from({ length: n }, () => Array(n + 1).fill(null)),
+          dots: [],
+        };
+
+        const layerGuides = svgEl('g');
+        const layerCells = svgEl('g');
+        const layerEdges = svgEl('g');
+        const layerDots = svgEl('g');
+        const layerHits = svgEl('g');
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const val = state.clues[r][c];
+            if (val === null) continue;
+            const cx = pad + c * step + step / 2;
+            const cy = pad + r * step + step / 2;
+            const text = svgEl('text', {
+              x: cx,
+              y: cy,
+              class: 'cell-number',
+              'font-size': fontSize,
+            });
+            text.textContent = String(val);
+            layerCells.appendChild(text);
+            svgRefs.clueTexts[r][c] = text;
+          }
+        }
+
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c < n; c++) {
+            const x1 = pad + c * step;
+            const x2 = x1 + step;
+            const y = pad + r * step;
+            const mx = (x1 + x2) / 2;
+
+            layerGuides.appendChild(svgEl('line', {
+              x1: x1 + 4, y1: y, x2: x2 - 4, y2: y, class: 'edge-guide',
+            }));
+
+            const activeLine = svgEl('line', {
+              x1, y1: y, x2, y2: y, class: 'edge-active hidden',
+            });
+            layerEdges.appendChild(activeLine);
+            svgRefs.hActive[r][c] = activeLine;
+
+            const xGroup = svgEl('g', { class: 'hidden' });
+            const d = 6;
+            xGroup.appendChild(svgEl('line', { x1: mx - d, y1: y - d, x2: mx + d, y2: y + d, class: 'edge-x' }));
+            xGroup.appendChild(svgEl('line', { x1: mx + d, y1: y - d, x2: mx - d, y2: y + d, class: 'edge-x' }));
+            layerEdges.appendChild(xGroup);
+            svgRefs.hX[r][c] = xGroup;
+
+            const hit = svgEl('rect', {
+              x: x1 + 6,
+              y: y - hitThick / 2,
+              width: step - 12,
+              height: hitThick,
+              rx: 6,
+              class: 'edge-hit',
+            });
+            hit.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              onEdgeTap('h', r, c);
+            });
+            layerHits.appendChild(hit);
+          }
+        }
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c <= n; c++) {
+            const x = pad + c * step;
+            const y1 = pad + r * step;
+            const y2 = y1 + step;
+            const my = (y1 + y2) / 2;
+
+            layerGuides.appendChild(svgEl('line', {
+              x1: x, y1: y1 + 4, x2: x, y2: y2 - 4, class: 'edge-guide',
+            }));
+
+            const activeLine = svgEl('line', {
+              x1: x, y1, x2: x, y2, class: 'edge-active hidden',
+            });
+            layerEdges.appendChild(activeLine);
+            svgRefs.vActive[r][c] = activeLine;
+
+            const xGroup = svgEl('g', { class: 'hidden' });
+            const d = 6;
+            xGroup.appendChild(svgEl('line', { x1: x - d, y1: my - d, x2: x + d, y2: my + d, class: 'edge-x' }));
+            xGroup.appendChild(svgEl('line', { x1: x + d, y1: my - d, x2: x - d, y2: my + d, class: 'edge-x' }));
+            layerEdges.appendChild(xGroup);
+            svgRefs.vX[r][c] = xGroup;
+
+            const hit = svgEl('rect', {
+              x: x - hitThick / 2,
+              y: y1 + 6,
+              width: hitThick,
+              height: step - 12,
+              rx: 6,
+              class: 'edge-hit',
+            });
+            hit.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              onEdgeTap('v', r, c);
+            });
+            layerHits.appendChild(hit);
+          }
+        }
+
+        const dotR = n >= 6 ? 5 : 6;
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c <= n; c++) {
+            const dot = svgEl('circle', {
+              cx: pad + c * step,
+              cy: pad + r * step,
+              r: dotR,
+              class: 'vertex-dot',
+            });
+            layerDots.appendChild(dot);
+            svgRefs.dots.push(dot);
+          }
+        }
+
+        svg.appendChild(layerGuides);
+        svg.appendChild(layerCells);
+        svg.appendChild(layerEdges);
+        svg.appendChild(layerDots);
+        svg.appendChild(layerHits);
+      }
+
+      // ===========================
+      // 辺のタップ処理（モード対応）
+      // ===========================
+      function onEdgeTap(type, r, c) {
+        if (state.isSolved) return;
+        const arr = type === 'h' ? state.hEdges : state.vEdges;
+        const prev = arr[r][c];
+        let next = prev;
+
+        if (state.inputMode === 'line') {
+          next = prev === 1 ? 0 : 1;
+        } else {
+          next = prev === 2 ? 0 : 2;
+        }
+
+        if (next === prev) return;
+        state.history.push({ type, r, c, prev });
+        if (state.history.length > 100) state.history.shift();
+        arr[r][c] = next;
+        state.moves++;
+        if (state.lastHint && state.lastHint.type === type && state.lastHint.r === r && state.lastHint.c === c) {
+          state.lastHint = null;
+        }
+        vibrate(10);
+        render();
+        saveProgress();
+      }
+
+      // ===========================
+      // ヒント処理（未確定/誤りの辺を1本反映）
+      // ===========================
+      function applyHint() {
+        if (state.isSolved) return;
+        const n = state.gridSize;
+        const candidates = [];
+
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c < n; c++) {
+            const expected = getSolutionEdgeState('h', r, c);
+            if (state.hEdges[r][c] !== expected) {
+              candidates.push({ type: 'h', r, c, expected });
+            }
+          }
+        }
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c <= n; c++) {
+            const expected = getSolutionEdgeState('v', r, c);
+            if (state.vEdges[r][c] !== expected) {
+              candidates.push({ type: 'v', r, c, expected });
+            }
+          }
+        }
+
+        if (candidates.length === 0) return;
+
+        const wrongLines = candidates.filter(item => {
+          const cur = item.type === 'h' ? state.hEdges[item.r][item.c] : state.vEdges[item.r][item.c];
+          return cur === 1 && item.expected !== 1;
+        });
+        const pool = wrongLines.length > 0 ? wrongLines : candidates;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+
+        const arr = pick.type === 'h' ? state.hEdges : state.vEdges;
+        const prev = arr[pick.r][pick.c];
+        state.history.push({ type: pick.type, r: pick.r, c: pick.c, prev });
+        if (state.history.length > 100) state.history.shift();
+
+        arr[pick.r][pick.c] = pick.expected;
+        state.lastHint = { type: pick.type, r: pick.r, c: pick.c };
+        state.hintsUsed++;
+        state.moves++;
+        vibrate([12, 24, 12]);
+
+        const dirLabel = pick.type === 'h' ? '横辺' : '縦辺';
+        const actionLabel = pick.expected === 1 ? '線（フェンス）' : '×印（空き）';
+        setHintStatus(`💡 ヒント：${pick.r + 1}行・${pick.c + 1}列の${dirLabel}に${actionLabel}を反映しました`, true);
+
+        render();
+        saveProgress();
+      }
+
+      // ===========================
+      // 描画 & リアルタイム正誤判定
+      // ===========================
+      function countCellActiveEdges(r, c) {
+        let count = 0;
+        if (state.hEdges[r][c] === 1) count++;
+        if (state.hEdges[r + 1][c] === 1) count++;
+        if (state.vEdges[r][c] === 1) count++;
+        if (state.vEdges[r][c + 1] === 1) count++;
+        return count;
+      }
+
+      function isHintedEdge(type, r, c) {
+        return Boolean(
+          state.lastHint &&
+          state.lastHint.type === type &&
+          state.lastHint.r === r &&
+          state.lastHint.c === c
+        );
+      }
+
+      function render() {
+        const n = state.gridSize;
+
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c < n; c++) {
+            const val = state.hEdges[r][c];
+            const hinted = !state.isSolved && isHintedEdge('h', r, c);
+            const activeEl = svgRefs.hActive[r][c];
+            const xEl = svgRefs.hX[r][c];
+            activeEl.classList.toggle('hidden', val !== 1);
+            activeEl.classList.toggle('solved', state.isSolved && val === 1);
+            activeEl.classList.toggle('hinted', hinted && val === 1);
+            xEl.classList.toggle('hidden', val !== 2);
+            xEl.querySelectorAll('.edge-x').forEach(line => line.classList.toggle('hinted', hinted && val === 2));
+          }
+        }
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c <= n; c++) {
+            const val = state.vEdges[r][c];
+            const hinted = !state.isSolved && isHintedEdge('v', r, c);
+            const activeEl = svgRefs.vActive[r][c];
+            const xEl = svgRefs.vX[r][c];
+            activeEl.classList.toggle('hidden', val !== 1);
+            activeEl.classList.toggle('solved', state.isSolved && val === 1);
+            activeEl.classList.toggle('hinted', hinted && val === 1);
+            xEl.classList.toggle('hidden', val !== 2);
+            xEl.querySelectorAll('.edge-x').forEach(line => line.classList.toggle('hinted', hinted && val === 2));
+          }
+        }
+
+        svgRefs.dots.forEach(dot => dot.classList.toggle('solved', state.isSolved));
+
+        let totalClues = 0;
+        let okClues = 0;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const target = state.clues[r][c];
+            if (target === null) continue;
+            totalClues++;
+            const actual = countCellActiveEdges(r, c);
+            const node = svgRefs.clueTexts[r][c];
+            node.classList.remove('ok', 'over');
+            if (actual === target) {
+              node.classList.add('ok');
+              okClues++;
+            } else if (actual > target) {
+              node.classList.add('over');
+            }
+          }
+        }
+
+        el.hudCluesOk.textContent = String(okClues);
+        el.hudCluesTotal.textContent = String(totalClues);
+        el.btnUndo.disabled = state.history.length === 0 || state.isSolved;
+        el.btnHint.disabled = state.isSolved;
+        el.btnReset.disabled = !hasAnyMarkedEdge() || state.isSolved;
+
+        if (!state.isSolved && okClues === totalClues && isSingleClosedLoop()) {
+          onVictory();
+        }
+      }
+
+      function hasAnyMarkedEdge() {
+        const n = state.gridSize;
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c < n; c++) if (state.hEdges[r][c] !== 0) return true;
+        }
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c <= n; c++) if (state.vEdges[r][c] !== 0) return true;
+        }
+        return false;
+      }
+
+      function isSingleClosedLoop() {
+        const n = state.gridSize;
+        const adj = new Map();
+        const key = (r, c) => `${r},${c}`;
+        const addEdge = (r1, c1, r2, c2) => {
+          const k1 = key(r1, c1);
+          const k2 = key(r2, c2);
+          if (!adj.has(k1)) adj.set(k1, []);
+          if (!adj.has(k2)) adj.set(k2, []);
+          adj.get(k1).push(k2);
+          adj.get(k2).push(k1);
+        };
+
+        let edgeCount = 0;
+        for (let r = 0; r <= n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (state.hEdges[r][c] === 1) {
+              addEdge(r, c, r, c + 1);
+              edgeCount++;
+            }
+          }
+        }
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c <= n; c++) {
+            if (state.vEdges[r][c] === 1) {
+              addEdge(r, c, r + 1, c);
+              edgeCount++;
+            }
+          }
+        }
+
+        if (edgeCount < 4) return false;
+
+        for (const neighbors of adj.values()) {
+          if (neighbors.length !== 2) return false;
+        }
+
+        const start = adj.keys().next().value;
+        const visited = new Set([start]);
+        const queue = [start];
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          for (const nxt of adj.get(cur)) {
+            if (!visited.has(nxt)) {
+              visited.add(nxt);
+              queue.push(nxt);
+            }
+          }
+        }
+        return visited.size === adj.size;
+      }
+
+      // ===========================
+      // クリア演出（画面切り替えなしで維持）
+      // ===========================
+      function onVictory() {
+        state.isSolved = true;
+        state.lastHint = null;
+        stopTimer();
+        applyClearedBannerState();
+        render();
+        saveProgress();
+        vibrate([30, 50, 30, 50, 60]);
+        launchConfetti();
+        setHintStatus('完成したループをそのまま表示中です。「次の問題へ」で次へ進めます。', false);
+      }
+
+      function launchConfetti() {
+        const colors = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#9333ea'];
+        for (let i = 0; i < 54; i++) {
+          const p = document.createElement('div');
+          p.className = 'confetti-piece';
+          p.style.left = `${Math.random() * 100}vw`;
+          p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          p.style.animationDuration = `${2.2 + Math.random() * 1.8}s`;
+          p.style.animationDelay = `${Math.random() * 0.4}s`;
+          document.body.appendChild(p);
+          setTimeout(() => p.remove(), 4500);
+        }
+      }
+
+      // ===========================
+      // モーダル & ボタンイベント
+      // ===========================
+      function openModal(modal) { modal.classList.remove('hidden'); }
+      function closeModal(modal) { modal.classList.add('hidden'); }
+
+      el.diffBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          vibrate(10);
+          startGame(btn.dataset.diff);
+        });
+      });
+
+      el.btnModeLine.addEventListener('click', () => {
+        state.inputMode = 'line';
+        syncModeButtons();
+        saveProgress();
+        vibrate(8);
+      });
+
+      el.btnModeX.addEventListener('click', () => {
+        state.inputMode = 'x';
+        syncModeButtons();
+        saveProgress();
+        vibrate(8);
+      });
+
+      el.btnUndo.addEventListener('click', () => {
+        if (state.history.length === 0 || state.isSolved) return;
+        const last = state.history.pop();
+        const arr = last.type === 'h' ? state.hEdges : state.vEdges;
+        arr[last.r][last.c] = last.prev;
+        state.lastHint = null;
+        state.moves++;
+        setHintStatus('1手戻しました。', false);
+        vibrate(10);
+        render();
+        saveProgress();
+      });
+
+      el.btnHint.addEventListener('click', () => {
+        applyHint();
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        if (state.isSolved) return;
+        const n = state.gridSize;
+        state.hEdges = Array.from({ length: n + 1 }, () => Array(n).fill(0));
+        state.vEdges = Array.from({ length: n }, () => Array(n + 1).fill(0));
+        state.history = [];
+        state.lastHint = null;
+        state.moves++;
+        setHintStatus('盤面をリセットしました。', false);
+        vibrate(14);
+        render();
+        saveProgress();
+      });
+
+      el.btnNew.addEventListener('click', () => {
+        vibrate(10);
+        startGame(state.difficulty);
+      });
+
+      el.btnRules.addEventListener('click', () => openModal(el.rulesModal));
+      el.btnCloseRules.addEventListener('click', () => closeModal(el.rulesModal));
+      el.btnRulesOk.addEventListener('click', () => closeModal(el.rulesModal));
+      el.btnNextStage.addEventListener('click', () => {
+        vibrate(12);
+        startGame(state.difficulty);
+      });
+
+      el.rulesModal.addEventListener('click', (e) => {
+        if (e.target === el.rulesModal) closeModal(el.rulesModal);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) saveProgress();
+      });
+      window.addEventListener('pagehide', saveProgress);
+
+      // 起動（保存済みデータがあれば続きから再開）
+      startGame('easy', { restore: true });
+    })();
+  </script>
+</body>
+</html>
