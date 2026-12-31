@@ -395,7 +395,7 @@
       var highestY = 0;
       var bonusHeight = 0;
       var spawnTimer = 0;
-      var itemSpawnTimer = 1.6;
+      var itemSpawnTimer = 1.2;
       var spawnSideToggle = 0;
       var particles = [];
       var floatingTexts = [];
@@ -425,32 +425,46 @@
         shieldHudEl.className = player.shield ? "pill shield-on" : "pill";
       }
 
-      function getDifficulty() {
-        var h = Math.floor((highestY + bonusHeight) / 45);
+      function getDifficultyAtMeters(meters) {
+        var m = Math.max(0, meters);
+        var progress = Math.min(1, m / 120);
         return {
-          level: h,
-          speedScale: Math.min(2.0, 1 + h * 0.03),
-          interval: Math.max(0.55, 1.0 - h * 0.02)
+          level: m,
+          speedScale: 1.0 + Math.pow(m / 65, 1.12) * 0.85,
+          interval: Math.max(0.42, 1.1 - progress * 0.68),
+          widthScale: Math.max(0.62, 1.0 - progress * 0.38),
+          springChance: Math.max(0.14, 0.34 - progress * 0.20),
+          landingSlack: Math.max(8, 20 - progress * 12),
+          bottomMinCount: m < 25 ? 4 : m < 65 ? 3 : 2
         };
       }
 
+      function getDifficulty() {
+        return getDifficultyAtMeters((highestY + bonusHeight) / 45);
+      }
+
+      function getShapeMeters(worldY) {
+        return Math.max(0, (baseGroundY - worldY) / 45);
+      }
+
       function createShape(dir, worldY, typeOverride, startX, speedMul, withSpring) {
-        var diff = getDifficulty();
+        var diff = getDifficultyAtMeters(Math.max(getMeters(), getShapeMeters(worldY)));
         var type = typeOverride || SHAPE_TYPES[Math.floor(Math.random() * SHAPE_TYPES.length)];
         var color = COLORS[Math.floor(Math.random() * COLORS.length)];
-        var width =
-          type === "pill" ? 112 + Math.random() * 24 :
-          type === "tri" ? 120 + Math.random() * 24 :
-          type === "trapezoid" ? 124 + Math.random() * 26 :
-          106 + Math.random() * 38;
+        var baseWidth =
+          type === "pill" ? 136 + Math.random() * 28 :
+          type === "tri" ? 144 + Math.random() * 28 :
+          type === "trapezoid" ? 148 + Math.random() * 30 :
+          132 + Math.random() * 40;
+        var width = Math.max(72, baseWidth * diff.widthScale);
         var height =
           type === "tri" ? 34 :
           type === "trapezoid" ? 28 :
           24;
         var mul = speedMul || 1;
-        var baseSpeed = (86 + Math.random() * 52) * diff.speedScale * mul;
+        var baseSpeed = (58 + Math.random() * 38) * Math.min(2.35, diff.speedScale) * mul;
         var x = (typeof startX === "number") ? startX : (dir === 1 ? -width / 2 - 20 : W + width / 2 + 20);
-        var hasSpring = typeof withSpring === "boolean" ? withSpring : (type !== "tri" && Math.random() < 0.22);
+        var hasSpring = typeof withSpring === "boolean" ? withSpring : (type !== "tri" && Math.random() < diff.springChance);
 
         return {
           id: nextShapeId++,
@@ -465,7 +479,7 @@
           flash: 0,
           spring: hasSpring ? {
             offsetX: (Math.random() * 0.4 - 0.2) * (width * 0.45),
-            width: 30,
+            width: Math.max(24, 34 * diff.widthScale),
             height: 14,
             bounce: 0,
             used: false
@@ -473,28 +487,48 @@
         };
       }
 
-      function createItem(dir, worldY, typeOverride) {
-        var diff = getDifficulty();
+      function createItem(dir, worldY, typeOverride, startX) {
+        var diff = getDifficultyAtMeters(Math.max(getMeters(), getShapeMeters(worldY)));
         var type = typeOverride || ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
-        var speed = (78 + Math.random() * 38) * diff.speedScale;
-        var x = dir === 1 ? -32 : W + 32;
+        var speed = (62 + Math.random() * 32) * Math.min(2.2, diff.speedScale);
+        var x = (typeof startX === "number") ? startX : (dir === 1 ? -32 : W + 32);
         return {
           id: nextItemId++,
           type: type,
           x: x,
           y: worldY,
-          radius: 17,
+          radius: 19,
           vx: dir * speed,
           phase: Math.random() * Math.PI * 2
         };
+      }
+
+      function seedUpperStage() {
+        var row, col;
+        for (row = 0; row < 18; row++) {
+          var worldY = baseGroundY - 430 - row * 56;
+          for (col = 0; col < 2; col++) {
+            var dir = spawnSideToggle++ % 2 === 0 ? -1 : 1;
+            var startX = col === 0
+              ? 35 + Math.random() * (W * 0.42)
+              : W * 0.52 + Math.random() * (W * 0.40);
+            shapes.push(createShape(dir, worldY, null, startX, 0.9 + row * 0.035));
+          }
+
+          if (row % 2 === 0) {
+            var itemDir = row % 4 === 0 ? 1 : -1;
+            var itemX = 50 + Math.random() * (W - 100);
+            items.push(createItem(itemDir, worldY - 26, null, itemX));
+          }
+        }
       }
 
       function resetGame() {
         cameraY = 0;
         highestY = 0;
         bonusHeight = 0;
-        spawnTimer = 0.42;
-        itemSpawnTimer = 1.35;
+        spawnTimer = 0.25;
+        itemSpawnTimer = 1.05;
         spawnSideToggle = 0;
         particles = [];
         floatingTexts = [];
@@ -513,25 +547,27 @@
         player.jumpBuffer = 0;
         player.squashX = 1;
         player.squashY = 1;
-        player.shield = false;
+        player.shield = true;
         syncShieldHud();
 
-        shapes.push(createShape(1, baseGroundY - 52, "pill", CENTER_X - 110, 0.72, false));
-        shapes.push(createShape(-1, baseGroundY - 92, "rect", W - 40, 0.80, false));
-        shapes.push(createShape(1, baseGroundY - 135, "rect", CENTER_X - 70, 0.85, false));
-        shapes.push(createShape(-1, baseGroundY - 175, "pill", CENTER_X + 120, 0.88, false));
-        shapes.push(createShape(-1, baseGroundY - 245, "pill", W + 40, 0.95, true));
-        shapes.push(createShape(1, baseGroundY - 365, "trapezoid", -60, 1.0, false));
+        shapes.push(createShape(1, baseGroundY - 52, "pill", CENTER_X - 90, 0.65, false));
+        shapes.push(createShape(-1, baseGroundY - 92, "rect", W - 40, 0.72, false));
+        shapes.push(createShape(1, baseGroundY - 135, "rect", CENTER_X - 50, 0.75, false));
+        shapes.push(createShape(-1, baseGroundY - 175, "pill", CENTER_X + 110, 0.78, false));
+        shapes.push(createShape(-1, baseGroundY - 245, "pill", W + 40, 0.82, true));
+        shapes.push(createShape(1, baseGroundY - 365, "trapezoid", -60, 0.85, false));
 
-        items.push(createItem(1, baseGroundY - 210, "star"));
-        items.push(createItem(-1, baseGroundY - 320, "shield"));
+        items.push(createItem(1, baseGroundY - 210, "star", CENTER_X + 40));
+        items.push(createItem(-1, baseGroundY - 320, "shield", CENTER_X - 60));
+
+        seedUpperStage();
 
         scoreEl.textContent = "0";
       }
 
       function countShapesNearBottom() {
         var count = 0;
-        var minY = baseGroundY - 260;
+        var minY = baseGroundY - 280;
         var maxY = baseGroundY - 30;
         for (var i = 0; i < shapes.length; i++) {
           var sh = shapes[i];
@@ -541,44 +577,71 @@
       }
 
       function ensureBottomShapes() {
-        var needed = 3 - countShapesNearBottom();
+        var diff = getDifficulty();
+        var needed = diff.bottomMinCount - countShapesNearBottom();
         for (var n = 0; n < needed; n++) {
           var dir = spawnSideToggle++ % 2 === 0 ? -1 : 1;
-          var lowY = baseGroundY - 45 - Math.random() * 195;
-          shapes.push(createShape(dir, lowY, null, null, 0.82 + Math.random() * 0.25));
+          var lowY = baseGroundY - 45 - Math.random() * 215;
+          shapes.push(createShape(dir, lowY, null, null, 0.72 + Math.random() * 0.25));
+        }
+      }
+
+      function countShapesUpper() {
+        var count = 0;
+        var minY = cameraY - 680;
+        var maxY = cameraY + H * 0.48;
+        for (var i = 0; i < shapes.length; i++) {
+          var sh = shapes[i];
+          if (sh.y >= minY && sh.y <= maxY) count++;
+        }
+        return count;
+      }
+
+      function ensureUpperShapes() {
+        var targetUpperCount = 16;
+        var needed = targetUpperCount - countShapesUpper();
+        for (var n = 0; n < needed; n++) {
+          var dir = spawnSideToggle++ % 2 === 0 ? -1 : 1;
+          var worldY = cameraY - 620 + Math.random() * (H * 0.92);
+          shapes.push(createShape(dir, worldY));
         }
       }
 
       function spawnShape() {
         var dir = spawnSideToggle++ % 2 === 0 ? -1 : 1;
         var worldY;
-        if (Math.random() < 0.35) {
-          worldY = baseGroundY - 42 - Math.random() * 210;
+        var r = Math.random();
+        if (r < 0.22) {
+          worldY = baseGroundY - 42 - Math.random() * 220;
+        } else if (r < 0.78) {
+          var upperTop = cameraY - 660;
+          var upperBottom = cameraY + H * 0.42;
+          worldY = upperTop + Math.random() * Math.max(200, upperBottom - upperTop);
         } else {
-          var viewTopWorld = cameraY - 90;
-          var viewBottomWorld = cameraY + H - 250;
-          worldY = viewTopWorld + Math.random() * Math.max(120, viewBottomWorld - viewTopWorld);
+          var viewTopWorld = cameraY - 520;
+          var viewBottomWorld = cameraY + H - 240;
+          worldY = viewTopWorld + Math.random() * Math.max(180, viewBottomWorld - viewTopWorld);
         }
         shapes.push(createShape(dir, worldY));
       }
 
       function spawnItem() {
         var dir = Math.random() < 0.5 ? -1 : 1;
-        var viewTopWorld = cameraY - 80;
-        var viewBottomWorld = cameraY + H - 240;
-        var worldY = viewTopWorld + Math.random() * Math.max(140, viewBottomWorld - viewTopWorld);
+        var viewTopWorld = cameraY - 560;
+        var viewBottomWorld = cameraY + H - 230;
+        var worldY = viewTopWorld + Math.random() * Math.max(180, viewBottomWorld - viewTopWorld);
         items.push(createItem(dir, worldY));
       }
 
       function requestJump() {
         if (state !== "playing") return;
-        player.jumpBuffer = 0.16;
+        player.jumpBuffer = 0.24;
         jumpBtn.classList.add("pressed");
         setTimeout(function () { jumpBtn.classList.remove("pressed"); }, 110);
       }
 
       function executeJump(power) {
-        var vy = power || -680;
+        var vy = power || -700;
         player.vy = vy;
         player.grounded = false;
         player.standingShape = null;
@@ -615,17 +678,18 @@
       }
 
       function getShapeTopAtX(shape, x) {
+        var diff = getDifficulty();
         var halfW = shape.w / 2;
         var dx = x - shape.x;
-        if (Math.abs(dx) > halfW + 12) return null;
+        if (Math.abs(dx) > halfW + diff.landingSlack) return null;
 
         if (shape.type === "tri") {
           var t = Math.min(1, Math.abs(dx) / halfW);
           return shape.y - shape.h / 2 + t * shape.h * 0.72;
         }
         if (shape.type === "trapezoid") {
-          var topHalf = halfW * 0.75;
-          if (Math.abs(dx) > topHalf + 10) return null;
+          var topHalf = halfW * 0.78;
+          if (Math.abs(dx) > topHalf + diff.landingSlack * 0.8) return null;
           return shape.y - shape.h / 2;
         }
         return shape.y - shape.h / 2;
@@ -634,7 +698,7 @@
       function hitsSpring(shape, x) {
         if (!shape.spring) return false;
         var sx = shape.x + shape.spring.offsetX;
-        return Math.abs(x - sx) <= shape.spring.width / 2 + 10;
+        return Math.abs(x - sx) <= shape.spring.width / 2 + 12;
       }
 
       function startGame() {
@@ -745,13 +809,17 @@
         if (state !== "playing") {
           for (i = 0; i < shapes.length; i++) {
             sh = shapes[i];
-            sh.x += sh.vx * dt * 0.45;
-            sh.bobPhase += dt * 3;
+            sh.x += sh.vx * dt * 0.85;
+            sh.bobPhase += dt * 3.2;
+            if (sh.vx < 0 && sh.x < -sh.w - 90) sh.x = W + sh.w * 0.5 + 30;
+            if (sh.vx > 0 && sh.x > W + sh.w + 90) sh.x = -sh.w * 0.5 - 30;
           }
           for (i = 0; i < items.length; i++) {
             it = items[i];
-            it.x += it.vx * dt * 0.45;
-            it.phase += dt * 4;
+            it.x += it.vx * dt * 0.85;
+            it.phase += dt * 4.5;
+            if (it.vx < 0 && it.x < -70) it.x = W + 50;
+            if (it.vx > 0 && it.x > W + 70) it.x = -50;
           }
           return;
         }
@@ -760,14 +828,16 @@
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnShape();
-          spawnTimer = diff.interval * (0.72 + Math.random() * 0.42);
+          if (Math.random() < 0.55) spawnShape();
+          spawnTimer = diff.interval * (0.68 + Math.random() * 0.32);
         }
         ensureBottomShapes();
+        ensureUpperShapes();
 
         itemSpawnTimer -= dt;
         if (itemSpawnTimer <= 0) {
           spawnItem();
-          itemSpawnTimer = 2.6 + Math.random() * 2.2;
+          itemSpawnTimer = 1.9 + Math.random() * 1.8;
         }
 
         for (i = shapes.length - 1; i >= 0; i--) {
@@ -798,7 +868,7 @@
 
           var dx = it.x - player.x;
           var dy = it.y - player.y;
-          var hitDist = it.radius + player.radius + 8;
+          var hitDist = it.radius + player.radius + 12;
           if (dx * dx + dy * dy <= hitDist * hitDist) {
             if (it.type === "boost") {
               floatingTexts.push({ x: it.x, y: it.y - 20, text: "BOOST!", life: 0.85 });
@@ -828,7 +898,7 @@
         player.squashY += (1 - player.squashY) * Math.min(1, dt * 14);
 
         if (player.grounded) {
-          player.coyoteTimer = 0.14;
+          player.coyoteTimer = 0.24;
         } else {
           player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
         }
@@ -840,11 +910,11 @@
 
         var prevBottom = player.y + player.radius;
         if (!player.grounded) {
-          player.vy += 1500 * dt;
+          player.vy += 1250 * dt;
           player.y += player.vy * dt;
         } else if (player.standingShape) {
           var topY = getShapeTopAtX(player.standingShape, player.x);
-          if (topY === null || Math.abs(player.standingShape.x - player.x) > player.standingShape.w * 0.62) {
+          if (topY === null || Math.abs(player.standingShape.x - player.x) > player.standingShape.w * 0.68) {
             player.grounded = false;
             player.standingShape = null;
           } else {
@@ -863,7 +933,7 @@
             sh = shapes[i];
             var tY = getShapeTopAtX(sh, player.x);
             if (tY === null) continue;
-            if (prevBottom <= tY + 28 && currBottom >= tY - 4) {
+            if (prevBottom <= tY + 36 && currBottom >= tY - 6) {
               if (tY < bestTop) {
                 bestTop = tY;
                 bestShape = sh;
@@ -884,7 +954,7 @@
                 text: "SPRING!",
                 life: 0.75
               });
-              executeJump(-1080);
+              executeJump(-1100);
             } else {
               player.vy = 0;
               player.grounded = true;
@@ -922,7 +992,7 @@
             player.y = cameraY + H * 0.68;
             spawnBurst(player.x, player.y, "#7cf7ff", 22);
             floatingTexts.push({ x: player.x, y: player.y - 24, text: "GUARD!", life: 0.95 });
-            executeJump(-980);
+            executeJump(-1120);
           } else {
             gameOver();
           }
